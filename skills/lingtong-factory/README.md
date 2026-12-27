@@ -202,11 +202,9 @@ if (accessToken !== null && accessToken !== undefined && String(accessToken) !==
 | 管理自定义连接器定义 | `lingtong-factory` |
 | 管理连接器授权账号 | `lingtong-connector` |
 | 调用已发布连接器方法 | `lingtong-connector` |
-| 调用未封装的长尾 factory API | `lingtong-service` |
-| 编写前置/后置脚本 | `lingtong-script` |
+| 调用未封装的长尾 factory API | `lingtong-shared`（`service factory ...`） |
 
 ## 相关文档
 
 - [SKILL.md](SKILL.md) - Agent 使用指令
-- `lingtong-connector` - 连接器账号和接口调用
-- `lingtong-script` - 脚本编写规范
+- `lingtong-connector` - 连接器账号、模型元数据与接口调用

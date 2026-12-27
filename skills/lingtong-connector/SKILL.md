@@ -1,7 +1,7 @@
 ---
 name: lingtong-connector
-version: 2.0.0
-description: "绫通连接器管理：查询连接器详情、类目列表、模型元数据、账户授权认证、连接器接口调用（invoke）。当用户需要查询连接器配置、获取接口模型、了解数据结构、管理连接器账户授权、调用连接器方法时触发。关键词：connector、连接器、invoke、connector invoke、methods。"
+version: 2.1.0
+description: "绫通连接器管理：查询连接器详情、类目列表、模型元数据（model interface/domain/dynamic）、账户授权认证、连接器接口调用（invoke）。当用户需要查询连接器配置、获取接口模型/领域模型/动态模型视图、管理连接器账户授权、调用连接器方法时触发。关键词：connector、连接器、model、元数据、interface list、domain、dynamic view、invoke、methods。"
 ---
 
 # lingtong-connector 技能
@@ -411,3 +411,18 @@ lingtong-cli connector invoke \
 - `app_key`: 应用Key
 - `app_secret`: 应用密钥
 - `access_token`: 访问令牌
+
+## 模型元数据查询（原 `lingtong-model`）
+
+模型元数据为只读信息，适合在调用连接器或配置字段映射前确认数据结构：
+
+```bash
+# 查询接口模型列表
+lingtong-cli model interface list --connector <name> --filter-model-type <type> [--model-type <type>] [--auth-account-id <id>]
+
+# 查询领域模型
+lingtong-cli model domain get --connector <name> --business <name> [--auth-account-id <id>]
+
+# 查询动态模型视图（获取实际字段定义）
+lingtong-cli model dynamic view --connector <name> --auth-account-id <id> [--model-name <name>] [--business-object-name <name>]
+```

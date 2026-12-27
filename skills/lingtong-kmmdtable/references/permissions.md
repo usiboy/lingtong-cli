@@ -53,7 +53,9 @@
 }
 ```
 
-`busiId` 为资源 ID 的字符串；`roleId` 也按字符串提交。`scene`、`sceneId` 从资源权限列表取得，缺少 `sceneId` 时传 `null`；`permit` 为 `1`（允许）或 `0`（不允许）。只提交相对原列表变化的资源。当前通用 CLI 的数组请求体能力未就绪，不将这个数组序列化成普通字符串冒充提交。
+`busiId` 为资源 ID 的字符串；`roleId` 也按字符串提交。`scene`、`sceneId` 从资源权限列表取得，缺少 `sceneId` 时传 `null`；`permit` 为 `1`（允许）或 `0`（不允许）。只提交相对原列表变化的资源。`lingtong-cli api POST/PUT ... --data '[...]'` 已原生支持顶层 JSON 数组请求体。
+
+> **用户级 CLI Token（`ltu-`）限制**：网关硬黑名单强制拒绝 `ltu-` Token 访问角色增删改接口（`/admin/upms/ltapp/role/create|add|edit|modify|scoped/modify|delete|deleted`）、用户管理写接口（`/admin/upms/ltapp/user/modify|deleted`）以及数据权限写接口（`/**/dataprivilege/update|save|delete`），直接返回 `403`（`1010403`）。遇到该拦截时不得重试或尝试绕过，应引导用户在管理后台操作。
 
 目录规则：
 

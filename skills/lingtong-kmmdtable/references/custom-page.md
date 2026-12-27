@@ -65,3 +65,5 @@ const response = await fetch(businessUrl, {
 保存新草稿不替换已发布内容。处于发布版本预览时，新草稿回传后仍显示所选发布版本；需要切换到“最新草稿”核对。页面刷新重新按上表选择版本，回传本身不保证浏览器立即刷新；可重新进入页面或使用刷新按钮更新状态。
 
 前端将 `draftVersionNo > 0` 且与 `publishedVersionNo` 不同视为有未发布草稿；发布后即使保留草稿元数据，也不能据此认定还有待发布修改。分享入口仅加载最新发布版本，并检查登录态和访问权限，不展示草稿，也不是匿名公开访问。
+
+> **CSP 响应头说明（2026-12 更新）**：后端 `LtPageHtmlController` 已从 `Content-Security-Policy` 响应头中移除 `sandbox allow-scripts allow-same-origin;`，页面安全边界仍由宿主 iframe `sandbox` 属性及 `default-src 'none'` / `frame-ancestors 'self' https://*.superboss.cc;` 等指令共同约束。

@@ -33,6 +33,7 @@ type TargetResult struct {
 	Scope               Scope
 	SkillsDir           string
 	SkillsInstalled     int
+	DeprecatedRemoved   int
 	InstructionsPath    string
 	InstructionsWritten bool
 	Removed             int  // skills removed (uninstall)
@@ -86,6 +87,18 @@ func installTarget(t Target, instr string, opts Options, written map[string]bool
 			return tr
 		}
 		tr.SkillsInstalled = n
+
+		activeNames, err := skillNames()
+		if err != nil {
+			tr.Err = err
+			return tr
+		}
+		cleaned, err := cleanDeprecatedSkills(t.SkillsDir, activeNames, opts.DryRun)
+		if err != nil {
+			tr.Err = err
+			return tr
+		}
+		tr.DeprecatedRemoved = cleaned
 	}
 
 	if t.InstructionsPath != "" && !written[t.InstructionsPath] {
@@ -110,6 +123,20 @@ func Uninstall(opts Options) (*Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	seenRemove := map[string]bool{}
+	removeNames := make([]string, 0, len(names)+len(DeprecatedSkillNames))
+	for _, n := range names {
+		if !seenRemove[n] {
+			seenRemove[n] = true
+			removeNames = append(removeNames, n)
+		}
+	}
+	for _, n := range DeprecatedSkillNames {
+		if !seenRemove[n] {
+			seenRemove[n] = true
+			removeNames = append(removeNames, n)
+		}
+	}
 	removed := map[string]bool{}
 
 	res := &Result{}
@@ -118,7 +145,7 @@ func Uninstall(opts Options) (*Result, error) {
 			t := e.Resolve(sc, opts.CWD, opts.Home)
 			tr := TargetResult{Editor: e.ID, Scope: sc, SkillsDir: t.SkillsDir, InstructionsPath: t.InstructionsPath}
 			if t.SkillsDir != "" {
-				for _, name := range names {
+				for _, name := range removeNames {
 					dir := filepath.Join(t.SkillsDir, name)
 					if dirExists(dir) {
 						if !opts.DryRun {
@@ -288,13 +315,39 @@ func skillNames() ([]string, error) {
 	return names, nil
 }
 
+// cleanDeprecatedSkills removes leftover retired skill directories from destDir,
+// skipping any name that is currently embedded as an active skill.
+func cleanDeprecatedSkills(destDir string, activeNames []string, dryRun bool) (int, error) {
+	active := make(map[string]bool, len(activeNames))
+	for _, name := range activeNames {
+		active[name] = true
+	}
+	removed := 0
+	for _, name := range DeprecatedSkillNames {
+		if active[name] {
+			continue
+		}
+		dir := filepath.Join(destDir, name)
+		if !dirExists(dir) {
+			continue
+		}
+		if !dryRun {
+			if err := os.RemoveAll(dir); err != nil {
+				return removed, fmt.Errorf("removing deprecated skill %s: %w", dir, err)
+			}
+		}
+		removed++
+	}
+	return removed, nil
+}
+
 // buildInstructions renders the managed-block body advertising the CLI and its
 // skills to the agent. It is generated from the embedded skill list so it never
 // drifts from what is actually installed.
 func buildInstructions() string {
 	var b strings.Builder
 	b.WriteString("## 绫通 lingtong-cli\n\n")
-	b.WriteString("`lingtong-cli` 已安装：绫通 (Lingtong) iPaaS 平台官方命令行，供你（AI Agent）在终端操作连接器、场景、工作流、表格、模型等业务域。\n\n")
+	b.WriteString("`lingtong-cli` 已安装：绫通 (Lingtong) iPaaS 平台官方命令行，供你（AI Agent）在终端操作多维表格、仪表盘、自定义页面、透视表、连接器、工作流等业务域。\n\n")
 	b.WriteString("- 验证安装：`lingtong-cli --version`；自检：`lingtong-cli doctor`\n")
 	b.WriteString("- 首次使用：`lingtong-cli config init` → `lingtong-cli auth login`\n")
 	b.WriteString("- 浏览 API：`lingtong-cli schema list`；机器可读输出：附加 `--envelope`，按 `.ok`/`.error.type` 判定\n\n")

@@ -12,7 +12,7 @@ description: "绫通表格公式字段：创建和更新计算列、编写公式
 - 新建计算列、保留旧 Schema、核验结果：[配置与查询](references/configuration.md)
 - 公式语法、常用函数、注册目录、日期及空值边界：[公式与函数](references/functions.md)
 - 表格 CRUD、记录读写：`lingtong-table`
-- 工作流/连接器 JavaScript 脚本：`lingtong-script`
+- 存量工作流脚本参考：`lingtong-workflow`
 
 ## 字段契约
 

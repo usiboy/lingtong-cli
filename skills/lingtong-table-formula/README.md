@@ -26,4 +26,4 @@ lingtong-cli skills install --editor opencode --scope project
 
 - `lingtong-table`：表格、Schema 与记录管理。
 - `lingtong-pivot-table`：透视表与聚合。
-- `lingtong-script`：工作流/连接器脚本。
+- `lingtong-workflow`：存量工作流脚本参考。

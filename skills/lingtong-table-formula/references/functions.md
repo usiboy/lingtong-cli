@@ -55,13 +55,15 @@
 
 - ES 字段访问辅助函数通常将缺失数值当 `0.0`，文本当 `""`，日期当 `null`。例如当前 `DATEDIFF` 的日期参数为空时返回 `0`，不等于“没有时间差”。
 - `functionFieldType: "number"` 会将 Runtime Field 类型设为 Double，`date` 设为 Date；其他类型主要依赖表达式推断。它不是表达式结果的通用强制转换器。
-- `IF` 当前生成 `__if(condition, thenValue, elseValue)`，两边表达式可能在调用前求值。因此不要把 `IF([数量]=0,0,[金额]/[数量])` 当成已验证的除零保护。
+- `IF` 已在 2026-12（`9e07bf5`）支持短路求值并保留空值语义；复杂分支仍建议用空值/零值样本验证目标表计算结果。
+- 后端已依据表结构绑定输入类型，支持原始子表行路径与公式依赖读取（`9e07bf5`）；选项列在公式中会按列映射为选项显示名，选项变更后触发重新试算（`#43`）。
+- 前端 `normal` 日期公式列已按本地时区格式化展示，不再直接显示 UTC 字符串（`#44`）。
+- 2026-12（`#43` / `91e28df`）已在 `PainlessScriptGenerator` 补齐或强化以下运行时函数：`IFERROR`、`IFS`、`ISBLANK`、`LTRIM`、`RTRIM`、`WEEKNUM`、`SUBSTRING`、`FIND`、`COUNT`、`DATETIME`、`TIMESTAMP`、`DATESUB`、`DATEDIF`、`REGEXMATCH`、`REGEXEXTRACT`、`REGEXEXTRACTALL`、`REGEXREPLACE`、`ARRAYINDEXOF`、`ARRAYEMPTY`、`ARRAYFIRST`、`ARRAYLAST`、`ERROR`、`IS_ERROR`。
 - 当前 `FormulaParser` 对无法识别的表达式可能回退为字符串；生成器对未支持的普通函数可能生成 `emit(null)`。保存成功不代表语法、函数或结果完全正确。
-- 前端有公式依赖拓扑排序；后端字段类型映射对 `function` 列没有同等完整的依赖类型传播。不要承诺公式间引用在 ES 一定等价于前端，也不要断言绝对禁止互相引用；优先直接引用原始列，依赖链需分别核验。
 
 ## 5. 当前源码的注册目录
 
-来源：`function-es-core/src/main/java/com/raycloud/formula/engine/functions/FunctionHandlerFactory.java` 的注册表，核查日期：2026-10-15。**114 个注册名称，包含别名**，不是 114 条已经通过 ES 端到端验收的独立函数；也不沿用旧文档固定的“107 个函数”。
+来源：`function-es-core/src/main/java/com/raycloud/formula/engine/functions/FunctionHandlerFactory.java` 的注册表及 2026-12 运行时更新（`9e07bf5`、`91e28df`、`#43`、`#44`），核查日期：2026-12-27。**114 个基础注册名称（含别名）**，叠加 2026-12 补齐的 ES Painless 运行时分支；保存成功仍建议在目标表查询核验。
 
 ### 数学（39）
 

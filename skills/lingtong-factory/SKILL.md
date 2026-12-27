@@ -254,6 +254,5 @@ if (json && json.data && json.data.access_token) {
 | 管理自定义连接器定义和 HTTP 方法 | `lingtong-factory` |
 | 管理连接器账号授权 | `lingtong-connector` |
 | 调用已发布连接器方法 | `lingtong-connector` |
-| 调用未封装 factory API | `lingtong-service` |
-| 编写脚本节点或字段函数 | `lingtong-script` |
+| 调用未封装 factory API | `lingtong-shared`（`service factory ...`） |
 | 编排工作流 | `lingtong-workflow` |

@@ -63,10 +63,10 @@ func TestParseData(t *testing.T) {
 			wantType: "string",
 		},
 		{
-			name:     "JSON array returns as string (not a map)",
+			name:     "JSON array returns as slice",
 			input:    `[1,2,3]`,
 			wantNil:  false,
-			wantType: "string",
+			wantType: "slice",
 		},
 		{
 			name:     "whitespace only returns as string",
@@ -91,6 +91,10 @@ func TestParseData(t *testing.T) {
 			case "map":
 				if _, ok := result.(map[string]interface{}); !ok {
 					t.Errorf("parseData(%q) type = %T, want map[string]interface{}", tt.input, result)
+				}
+			case "slice":
+				if _, ok := result.([]interface{}); !ok {
+					t.Errorf("parseData(%q) type = %T, want []interface{}", tt.input, result)
 				}
 			case "string":
 				if _, ok := result.(string); !ok {
@@ -1569,5 +1573,65 @@ func TestIncrementalListPostPreservesJSONNumbers(t *testing.T) {
 	cmd.SetArgs([]string{"POST", "/basicdata/record/listIncremental", "--data", `{"viewId":1717124301125189632,"filterCondition":[{"columnId":"10","comparator":"eq","value":"李莹"}],"sortingCondition":[{"columnId":"36","asc":false}]}`})
 	if err := cmd.Execute(); err != nil {
 		t.Fatalf("增量查询命令执行失败: %v", err)
+	}
+}
+
+func TestParseData_JSONArray(t *testing.T) {
+	raw := `[{"busiId":"123","id":1717124301125189632}]`
+	parsed := parseData(raw)
+	arr, ok := parsed.([]interface{})
+	if !ok {
+		t.Fatalf("expected []interface{}, got %T", parsed)
+	}
+	if len(arr) != 1 {
+		t.Fatalf("expected 1 element, got %d", len(arr))
+	}
+	item, ok := arr[0].(map[string]interface{})
+	if !ok {
+		t.Fatalf("expected map element, got %T", arr[0])
+	}
+	if item["busiId"] != "123" {
+		t.Errorf("busiId = %v, want 123", item["busiId"])
+	}
+	num, ok := item["id"].(json.Number)
+	if !ok || num.String() != "1717124301125189632" {
+		t.Errorf("id precision lost: %#v", item["id"])
+	}
+}
+
+func TestApiPost_ArrayBodyAndParams(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		decoder := json.NewDecoder(r.Body)
+		decoder.UseNumber()
+		var proxy map[string]interface{}
+		if err := decoder.Decode(&proxy); err != nil {
+			t.Fatalf("failed to decode proxy body: %v", err)
+		}
+		if proxy["path"] != "/admin/upms/ltapp/dataprivilege/update" || proxy["method"] != "POST" {
+			t.Errorf("unexpected proxy route: %v", proxy)
+		}
+		bodyArr, ok := proxy["body"].([]interface{})
+		if !ok || len(bodyArr) != 1 {
+			t.Fatalf("expected proxy.body to be JSON array of len 1, got %T (%#v)", proxy["body"], proxy["body"])
+		}
+		params, ok := proxy["params"].(map[string]interface{})
+		if !ok || params["appId"].(json.Number).String() != "942" {
+			t.Errorf("expected proxy.params.appId=942, got %#v", proxy["params"])
+		}
+		_, _ = w.Write([]byte(`{"success":true}`))
+	}))
+	defer server.Close()
+	f := &cmdutil.Factory{
+		Config:    &config.Config{Host: server.URL, Token: "test-token"},
+		IOStreams: &output.IOStreams{In: os.Stdin, Out: &bytes.Buffer{}, ErrOut: &bytes.Buffer{}},
+	}
+	cmd := NewCmdApi(f)
+	cmd.SetArgs([]string{
+		"POST", "/admin/upms/ltapp/dataprivilege/update",
+		"--params", `{"appId":942}`,
+		"--data", `[{"busiId":"123","roleId":"8","scene":"view","sceneList":[{"sceneId":null,"permit":1}]}]`,
+	})
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("POST array body command failed: %v", err)
 	}
 }

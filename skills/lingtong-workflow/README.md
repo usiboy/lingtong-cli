@@ -115,10 +115,9 @@ lingtong-cli workflow execute --workflow-id 100 --wait --params '{"key":"value"}
 
 | 技能 | 说明 |
 |------|------|
-| `lingtong-script` | 脚本节点、InfInvoker、AppInvoker |
-| `lingtong-connector` | 连接器方法、Schema 与 invoke |
+| `lingtong-connector` | 连接器方法、模型元数据、Schema 与 invoke |
 | `lingtong-table` | 表格查询、统计与记录操作 |
-| `lingtong-scene` | 场景生命周期与字段映射 |
+| `lingtong-shared` | 配置、认证与长尾 OpenAPI（`service`/`api`） |
 
 ## 维护说明
 
