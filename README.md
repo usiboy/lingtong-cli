@@ -3,7 +3,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![Go Version](https://img.shields.io/badge/go-%3E%3D1.23-blue.svg)](https://go.dev/)
 
-绫通 (Lingtong) iPaaS 平台官方 CLI 工具。它让人类用户和 AI Agent 可以在终端中安全、稳定地操作绫通平台，覆盖应用、连接器、连接器工厂、场景、工作流、表格、透视表、模型元数据和全量 OpenAPI 端点。
+绫通 (Lingtong) iPaaS 平台官方 CLI 工具。它让人类用户和 AI Agent 可以在终端中安全、稳定地操作绫通平台，覆盖多维表格、仪表盘、自定义页面、透视表、连接器、连接器工厂、工作流和全量 OpenAPI 端点。
 
 当前文档：中文
 
@@ -21,7 +21,7 @@
 | 透视表 | 透视表视图、配置读取/保存、维度/度量聚合查询 |
 | 模型元数据 | 接口模型、领域模型、动态模型视图 |
 | API 自省 | OpenAPI Schema 浏览、模块搜索、自动生成 `service` 命令、原始 `api` 调用 |
-| Agent Skills | 13 个内置 Skills，可安装到 Claude Code、OpenCode、Qoder、Cursor、Trae、Codex |
+| Agent Skills | 9 个内置 Skills，可安装到 Claude Code、OpenCode、Qoder、Cursor、Trae、Codex（自动清理已下架旧技能） |
 
 ## 为什么选 lingtong-cli？
 
@@ -71,8 +71,8 @@ make install
 # 1. 配置平台 Host
 lingtong-cli config init --host https://your-lingtong-host.com
 
-# 2. 登录。推荐通过环境变量避免 Token 暴露在 shell history 中
-export LINGTONG_API_TOKEN=apk-xxx
+# 2. 登录。推荐使用用户级 CLI Token (ltu-xxx)，也兼容租户级 API Token (apk-xxx)
+export LINGTONG_API_TOKEN=ltu-xxx
 lingtong-cli auth login --from-env --label default
 
 # 3. 自检
@@ -359,7 +359,7 @@ Excel 导入支持 `.xlsx`、`.xls`、`.csv`，文件不能超过 50 MB。`table
 | `service <module> <operation>` | 调用自动生成命令 | `lingtong-cli service scene list --pageNum 1 --pageSize 10` |
 | `api <method> <path>` | 调用任意 API | `lingtong-cli api GET /gw/ai/connector/info?connector=kmerp` |
 
-`service` 命令从内置 OpenAPI 规格生成，当前覆盖约 487 个 operation；具体数量以 `schema list` 输出为准。
+`service` 命令从内置 OpenAPI 规格生成；具体路径与 operation 数量以 `lingtong-cli schema list` / `lingtong-cli doctor` 输出为准。
 
 ### 工具与运维命令
 
@@ -375,26 +375,21 @@ Excel 导入支持 `.xlsx`、`.xls`、`.csv`，文件不能超过 50 MB。`table
 
 ## Agent Skills
 
-本版本构建后内置 14 个有效 Skills。可通过 `lingtong-cli skills list` 查看当前二进制的实时清单。
+本版本构建后内置 9 个有效 Skills。可通过 `lingtong-cli skills list` 查看当前二进制的实时清单。
 
 | Skill | 说明 |
 |-------|------|
-| `lingtong-shared` | 配置、认证、Profile、多身份、输出契约、schema、update、skills install、安全规则 |
-| `lingtong-cli-app` | 应用导出/导入/验证/脚手架/diff/应用内场景管理 |
-| `lingtong-connector` | 连接器信息、类目、账户授权、methods/schema/invoke/cache |
-| `lingtong-factory` | 连接器工厂、HTTP 接口、脚本管理 |
-| `lingtong-scene` | 场景查询、草稿创建、生命周期操作、触发条件、字段映射调试 |
-| `lingtong-workflow` | 工作流 DSL、节点编排、验证、测试、发布、执行、Open API |
-| `lingtong-table` | 表格 CRUD、Schema、公式入口、记录 CRUD、视图、分组、统计 |
-| `lingtong-kmmdtable` | 快麦多维表格模块入口：资源与文件夹、仪表盘、自定义页面及权限；复用表格和透视表 Skill |
+| `lingtong-shared` | 配置、认证（`ltu-`/`apk-`）、Profile、多身份、输出契约、`schema`、`service`/`api`、update、skills install、安全规则 |
+| `lingtong-kmmdtable` | 快麦多维表格模块入口：资源与文件夹、仪表盘、自定义页面及权限（含 `ltu-` 黑名单说明）；复用表格和透视表 Skill |
+| `lingtong-table` | 表格 CRUD、Schema、公式入口、图片与附件媒体、记录 CRUD、视图、分组、统计、Excel/CSV 导入 |
 | `lingtong-table-formula` | 公式字段、函数参考、完整 Schema 更新、ES Runtime Field/Painless 排查 |
+| `lingtong-pivot-table` | 透视表查询、临时/已保存配置、维度/度量聚合 |
 | `lingtong-dashboard` | 九类仪表盘组件、配置示例、数据绑定、筛选、布局和离线校验 |
-| `lingtong-pivot-table` | 透视表查询、配置、维度/度量聚合 |
-| `lingtong-model` | 接口模型、领域模型、动态模型视图 |
-| `lingtong-service` | OpenAPI 自动命令层，覆盖长尾 API |
-| `lingtong-script` | ES5.1/Nashorn 脚本、InfInvoker、AppInvoker、context API |
+| `lingtong-connector` | 连接器信息、类目、账户授权、模型元数据（`model`）、methods/schema/invoke/cache |
+| `lingtong-factory` | 连接器工厂、HTTP 接口、脚本管理（维护中，预计后续下架） |
+| `lingtong-workflow` | 工作流 DSL、节点编排、验证、测试、发布、执行、Open API（维护中，预计后续下架） |
 
-`skills/lingtong-basicdata/` 是历史遗留目录，不再作为有效 Skill 内置。基础资料操作已合并到 `lingtong-table`。
+已下架的历史技能（`lingtong-basicdata`、`lingtong-scene`、`lingtong-cli-app`、`lingtong-script`、`lingtong-model`、`lingtong-service`）会在执行 `lingtong-cli skills install` 时自动从编辑器技能目录清理。其中模型元数据已合并进 `lingtong-connector`，长尾 OpenAPI（`service`/`schema`/`api`）已合并进 `lingtong-shared`。
 
 公式能力通过现有 `table schema query/update` 配置。详细用法见 [公式技能](skills/lingtong-table-formula/SKILL.md)，源码核查记录见 [公式技能遗漏核查](doc/table-formula-skill-audit.md)。更新技能需先更新/重新构建 CLI，再执行 `skills install`；旧二进制不会动态读取源码目录。
 

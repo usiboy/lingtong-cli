@@ -116,5 +116,4 @@ lingtong-cli table pivot query --table-id 1568 --view-id 621
 - [SKILL.md](SKILL.md) - 完整命令和模式说明
 - [lingtong-table-formula](../lingtong-table-formula/SKILL.md) - 公式字段与函数、Schema 配置及 ES/Painless 排查
 - `lingtong-pivot-table` - 透视表配置
-- `lingtong-script` - 表格脚本和 InfInvoker
-- `lingtong-service` - 长尾 basicdata API
+- `lingtong-shared` - 长尾 OpenAPI（`service` / `schema` / `api`）与认证规则

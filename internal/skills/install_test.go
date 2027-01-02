@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"testing/fstest"
 )
 
 // newProjectHome creates a temp project (cwd) and home for an install test.
@@ -355,5 +356,95 @@ func TestCodex_UpgradeDryRunStatusAndUninstall(t *testing.T) {
 	data, err = os.ReadFile(instructions)
 	if err != nil || !strings.Contains(string(data), "keep me") || strings.Contains(string(data), blockBegin) {
 		t.Fatalf("uninstall instructions: %v, %s", err, data)
+	}
+}
+
+func TestInstall_CleansDeprecatedSkills(t *testing.T) {
+	active := fstest.MapFS{
+		"skills/lingtong-shared/SKILL.md": {Data: []byte("---\nname: lingtong-shared\ndescription: \"共享基础\"\n---\n")},
+	}
+	withFakeFS(t, active)
+	cwd, home := newProjectHome(t)
+	skillDir := filepath.Join(cwd, ".claude", "skills")
+	for _, dir := range []string{"lingtong-scene", "lingtong-script", "lingtong-basicdata", "my-custom-skill"} {
+		if err := os.MkdirAll(filepath.Join(skillDir, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	res, err := Install(Options{Editors: []string{"claude"}, Scope: ScopeProject, CWD: cwd, Home: home})
+	if err != nil {
+		t.Fatalf("Install error = %v", err)
+	}
+	tr := targetFor(res, "claude", ScopeProject)
+	if tr == nil || tr.Err != nil {
+		t.Fatalf("unexpected target result: %+v", tr)
+	}
+	if tr.DeprecatedRemoved != 3 {
+		t.Errorf("DeprecatedRemoved = %d, want 3", tr.DeprecatedRemoved)
+	}
+	for _, gone := range []string{"lingtong-scene", "lingtong-script", "lingtong-basicdata"} {
+		if _, err := os.Stat(filepath.Join(skillDir, gone)); !os.IsNotExist(err) {
+			t.Errorf("deprecated skill %s should have been removed", gone)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(skillDir, "my-custom-skill")); err != nil {
+		t.Errorf("custom skill should be preserved: %v", err)
+	}
+}
+
+func TestInstall_DryRunCountsDeprecatedWithoutDeleting(t *testing.T) {
+	active := fstest.MapFS{
+		"skills/lingtong-shared/SKILL.md": {Data: []byte("---\nname: lingtong-shared\ndescription: \"共享基础\"\n---\n")},
+	}
+	withFakeFS(t, active)
+	cwd, home := newProjectHome(t)
+	skillDir := filepath.Join(cwd, ".claude", "skills")
+	stale := filepath.Join(skillDir, "lingtong-model")
+	if err := os.MkdirAll(stale, 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	res, err := Install(Options{Editors: []string{"claude"}, Scope: ScopeProject, CWD: cwd, Home: home, DryRun: true})
+	if err != nil {
+		t.Fatalf("Install dry-run error = %v", err)
+	}
+	tr := targetFor(res, "claude", ScopeProject)
+	if tr == nil || tr.DeprecatedRemoved != 1 {
+		t.Fatalf("DeprecatedRemoved = %+v, want 1", tr)
+	}
+	if _, err := os.Stat(stale); err != nil {
+		t.Fatalf("dry-run should not remove %s: %v", stale, err)
+	}
+}
+
+func TestUninstall_AlsoRemovesDeprecatedSkills(t *testing.T) {
+	active := fstest.MapFS{
+		"skills/lingtong-shared/SKILL.md": {Data: []byte("---\nname: lingtong-shared\ndescription: \"共享基础\"\n---\n")},
+	}
+	withFakeFS(t, active)
+	cwd, home := newProjectHome(t)
+	skillDir := filepath.Join(cwd, ".claude", "skills")
+	for _, dir := range []string{"lingtong-shared", "lingtong-cli-app", "lingtong-service", "custom-keep"} {
+		if err := os.MkdirAll(filepath.Join(skillDir, dir), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	res, err := Uninstall(Options{Editors: []string{"claude"}, Scope: ScopeProject, CWD: cwd, Home: home})
+	if err != nil {
+		t.Fatalf("Uninstall error = %v", err)
+	}
+	tr := targetFor(res, "claude", ScopeProject)
+	if tr == nil || tr.Removed != 3 {
+		t.Fatalf("Removed = %+v, want 3", tr)
+	}
+	for _, gone := range []string{"lingtong-shared", "lingtong-cli-app", "lingtong-service"} {
+		if _, err := os.Stat(filepath.Join(skillDir, gone)); !os.IsNotExist(err) {
+			t.Errorf("skill %s should have been removed", gone)
+		}
+	}
+	if _, err := os.Stat(filepath.Join(skillDir, "custom-keep")); err != nil {
+		t.Errorf("custom skill should be preserved: %v", err)
 	}
 }

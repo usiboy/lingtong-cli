@@ -157,8 +157,6 @@ context.put("_env", "test");  // 或 "prod"
 
 InfInvoker 用于操作绫通表格数据（CRUD + ES 聚合查询），在工作流脚本、场景字段函数、连接器字段函数中均可使用。
 
-**完整指南**: 参见 [InfInvoker 使用指南](../../lingtong-script/references/inf-invoker-guide.md)
-
 **快速示例**:
 
 ```javascript
@@ -189,8 +187,6 @@ return response.getData();
 **⚠️ 重要**: InfInvoker 返回的是 Java 对象，必须使用 Java 方法访问属性：
 - `record.getData()` 而不是 `record.data`
 - `data.get("1")` 而不是 `data["1"]`
-
-详见 [InfInvoker 完整指南](../../lingtong-script/references/inf-invoker-guide.md)
 
 ## 常见模式
 

@@ -10,7 +10,7 @@
 | 透视表 | [透视表 Skill](../../lingtong-pivot-table/SKILL.md) | `lingtong-cli table pivot --help` |
 | 仪表盘 | [仪表盘技能](../../lingtong-dashboard/SKILL.md) | `lingtong-cli service dashboard --help`；`schema module dashboard` |
 | 连接器、模型等业务取数 | 按需求使用对应业务 Skill | `lingtong-cli schema search '关键词'` |
-| 没有专用命令的接口 | [service Skill](../../lingtong-service/SKILL.md) | `lingtong-cli service <模块> <操作> --help` |
+| 没有专用命令的接口 | [共享基础 Skill](../../lingtong-shared/SKILL.md#长尾-api-与自动命令serviceschemaapi) | `lingtong-cli service <模块> <操作> --help` |
 
 例如：
 
@@ -28,15 +28,15 @@ lingtong-cli service dashboard query --help
 - [页面接口与回传](page-api.md)：页面增删改查、草稿源码、保存、HTML 加载、发布和历史。
 - [角色与资源权限](permissions.md)：资源授权、角色及成员管理，包含完整 Web 路径与调用限制。
 
-资源和页面的 JSON 接口使用通用 CLI 业务路径；权限章节中的 UPMS 接口尚未确认 CLI 网关映射；草稿 HTML 由浏览器加载。接口已记录不代表已经通过 CLI 实测。
+资源（`/app/resource/*`）、页面（`/page/*`）及表格媒体（`/basicdata/media/*`）均已收录进内嵌 OpenAPI 规范，可通过 `lingtong-cli service` 或 `lingtong-cli api` 调用；权限章节中的 UPMS 接口在 `ltu-` 用户级 CLI Token 下受网关黑名单拦截。草稿 HTML 由浏览器加载，接口已记录不代表已在目标环境实测。
 
 ## 选择调用方式
 
-优先使用专用命令，其次使用已收录在共享规范中的 `service` 命令；本模块补充的 JSON 对象接口使用 `api`。
+优先使用专用命令，其次使用已收录在共享规范中的 `service` 命令；需要更灵活调用时使用 `api`。
 
-- `api GET` 用 `--params`；POST/PUT 的 JSON 对象请求体用 `--data`。
-- 当前通用 `api` 不转发 POST/PUT/DELETE 的 `--params`，需要 query 时将参数 URL 编码后放入路径。
-- 通用 `api --data` 不支持顶层数组；使用已支持的专用命令或 `service --body`。multipart 导入需要支持表单的调用能力，不能当作 JSON 提交。
-- 不将 UPMS Web 路径猜成 CLI 业务路径；授权和能力边界见权限章节。
+- `api GET` 用 `--params`；`POST`/`PUT`/`DELETE` 同时支持 `--params` 与 `--data`。
+- `api --data` 已原生支持顶层 JSON 数组与对象（并保留大整数精度），不会退化为普通字符串。
+- multipart 文件导入仍须使用专用导入命令（如 `lingtong-cli table import`），不要当作 JSON 提交。
+- 不将 UPMS 管理路径用于越权写操作；授权和 `ltu-` 能力边界见 [权限章节](permissions.md)。
 
 接口有差异时修正其所属章节或共享规范；同一接口不再另建一份参数字典。

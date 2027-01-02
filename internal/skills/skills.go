@@ -46,6 +46,18 @@ func SetEmbeddedFS(f fs.FS, root string) {
 // directories), or nil if no skills were compiled in.
 func FS() fs.FS { return embeddedFS }
 
+// DeprecatedSkillNames lists retired lingtong skills removed from this binary.
+// Install cleans up any leftover directories matching these names so upgraded
+// users do not keep stale skills that mislead AI agents.
+var DeprecatedSkillNames = []string{
+	"lingtong-basicdata",
+	"lingtong-scene",
+	"lingtong-cli-app",
+	"lingtong-script",
+	"lingtong-model",
+	"lingtong-service",
+}
+
 // Skill describes one embedded skill.
 type Skill struct {
 	Name        string // directory name, e.g. "lingtong-shared"

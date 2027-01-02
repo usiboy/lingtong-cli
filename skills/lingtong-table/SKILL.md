@@ -49,17 +49,32 @@ lingtong-cli table import-progress --uuid <uuid> --timeout 20m
 ### 列出表格
 
 ```bash
-lingtong-cli table list [--app-id <id>]
+lingtong-cli table list [--app-id <id>] [--all] [--page-num <n>] [--page-size <n>]
 ```
 
 **示例**:
 ```bash
-# 列出所有表格
-lingtong-cli table list
+# 按应用拉取全量表格（推荐，调用 /basicdata/allList，避免默认分页 20 条截断）
+lingtong-cli table list --app-id 165 --all
 
-# 按应用筛选
-lingtong-cli table list --app-id 165
+# 分页查询
+lingtong-cli table list --app-id 165 --page-num 1 --page-size 50
 ```
+
+### 图片与附件媒体单元格
+
+`/basicdata/media/*` 已收录进内嵌 OpenAPI 规范，可通过 `lingtong-cli service basicdata ...` 或 `lingtong-cli api` 调用：
+
+- 容量查询：`GET /basicdata/media/quota`
+- 直传签发/确认/取消：`POST /basicdata/media/uploads`、`POST /basicdata/media/uploads/{id}/confirm`、`DELETE /basicdata/media/uploads/{id}`
+- 单元格读取与保存：`GET /basicdata/media/cell`（query: `tableId`, `rowId`, `columnId`）、`POST /basicdata/media/cells/batch`、`PUT /basicdata/media/cell`
+- 预览与下载：`GET /basicdata/media/{id}/access`（query: `kind=PREVIEW|DOWNLOAD`）、`POST /basicdata/media/access/batch`、`GET /basicdata/media/download/{id}`、`GET /basicdata/media/{id}/text`
+
+### 2026-12 多维表格更新要点
+
+- **字段展示与搜索**：支持图片/附件单元格、加密文本列（默认脱敏显示）、单行/多行长文本悬停与原地扩展编辑、统一数字小数精度配置；基础与分组视图已修复中文子串与大数搜索及增量刷新（`#5`/`#9`）。
+- **日期筛选与排序**：支持按北京时间动态筛选日期范围；修复显式倒序排序参数被覆盖的问题（`#65`）。
+- **导入选项映射**：Excel/CSV 导入时，选项名称会自动映射为列内选项标识（`#10`）；导入新建表后可配合 `table list --app-id <id> --all` 避免截断（`#83`）。
 
 ### 创建表格
 

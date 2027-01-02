@@ -133,6 +133,41 @@ func TestNewCmdTableList_WithAppId(t *testing.T) {
 	}
 }
 
+func TestNewCmdTableList_AllFlag(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if got := r.URL.Query().Get("appId"); got != "456" {
+			t.Errorf("expected appId=456 in query, got %s", got)
+		}
+		proxyReq := decodeProxyRequest(t, r)
+		if proxyReq.Path != "/basicdata/allList" {
+			t.Errorf("expected proxy path /basicdata/allList, got %s", proxyReq.Path)
+		}
+		writeProxyResponse(t, w, map[string]interface{}{"success": true, "result": []interface{}{}})
+	}))
+	defer server.Close()
+
+	f, _, errOut := newTestFactory(server.URL)
+	cmd := NewCmdTable(f)
+	cmd.SetErr(errOut)
+	cmd.SetArgs([]string{"list", "--app-id", "456", "--all"})
+
+	if err := cmd.Execute(); err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+}
+
+func TestNewCmdTableList_AllRequiresAppId(t *testing.T) {
+	f, _, errOut := newTestFactory("http://127.0.0.1:1")
+	cmd := NewCmdTable(f)
+	cmd.SetErr(errOut)
+	cmd.SetArgs([]string{"list", "--all"})
+
+	err := cmd.Execute()
+	if err == nil || !strings.Contains(err.Error(), "--all requires --app-id") {
+		t.Fatalf("expected '--all requires --app-id', got %v", err)
+	}
+}
+
 func TestNewCmdTableList_NoHostConfigured(t *testing.T) {
 	f, _, errOut := newTestFactory("")
 	cmd := NewCmdTable(f)

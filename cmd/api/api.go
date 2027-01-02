@@ -38,15 +38,30 @@ EXAMPLES:
 			var resp []byte
 			var err error
 
+			params := parseParams(paramsStr)
+			reqData := parseData(dataStr)
+
 			switch method {
 			case "GET":
-				resp, err = c.Get(path, parseParams(paramsStr))
+				resp, err = c.Get(path, params)
 			case "POST":
-				resp, err = c.Post(path, parseData(dataStr))
+				if len(params) > 0 {
+					resp, err = c.Do("POST", path, params, reqData)
+				} else {
+					resp, err = c.Post(path, reqData)
+				}
 			case "PUT":
-				resp, err = c.Put(path, parseData(dataStr))
+				if len(params) > 0 {
+					resp, err = c.Do("PUT", path, params, reqData)
+				} else {
+					resp, err = c.Put(path, reqData)
+				}
 			case "DELETE":
-				resp, err = c.Delete(path)
+				if len(params) > 0 {
+					resp, err = c.Do("DELETE", path, params, nil)
+				} else {
+					resp, err = c.Delete(path)
+				}
 			default:
 				return fmt.Errorf("unsupported HTTP method: %s", method)
 			}
@@ -77,7 +92,7 @@ func parseData(dataStr string) interface{} {
 	if !json.Valid([]byte(dataStr)) {
 		return dataStr
 	}
-	var data map[string]interface{}
+	var data interface{}
 	decoder := json.NewDecoder(strings.NewReader(dataStr))
 	decoder.UseNumber()
 	if err := decoder.Decode(&data); err != nil {

@@ -73,11 +73,15 @@ AI AGENT SKILLS:
         lingtong-cli skills install
 
     Bundled skills:
-    - lingtong-shared: Auth, config, security rules
-    - lingtong-connector: Connector management
-    - lingtong-scene: Scene management
-    - lingtong-workflow: Workflow orchestration
-    - lingtong-table: Table operations
+    - lingtong-shared: Auth (ltu-/apk-), config, security, service/api fallback
+    - lingtong-kmmdtable: Multi-table app resources, folders, custom pages, permissions
+    - lingtong-table: Table CRUD, media cells, views, records, Excel/CSV import
+    - lingtong-table-formula: Formula fields & ES Painless runtime guidance
+    - lingtong-pivot-table: Pivot table config & direct/saved aggregation queries
+    - lingtong-dashboard: 9-component dashboard config & offline validation
+    - lingtong-connector: Connector auth, invoke & model metadata
+    - lingtong-factory: Custom connector factory (maintenance until deprecation)
+    - lingtong-workflow: Workflow orchestration (maintenance until deprecation)
 
 COMMUNITY:
     Docs:       docs/knowledge/lingtong-product-knowledge.md

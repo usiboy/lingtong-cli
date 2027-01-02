@@ -28,7 +28,7 @@ func NewCmdAuth(f *cmdutil.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "auth",
 		Short: "Manage authentication",
-		Long:  "Authenticate with Lingtong platform using API token (apk-xxx).",
+		Long:  "Authenticate with Lingtong platform using a user CLI token (ltu-xxx, recommended) or tenant API token (apk-xxx).",
 	}
 
 	cmd.AddCommand(newCmdAuthLogin(f))
@@ -51,8 +51,11 @@ func newCmdAuthLogin(f *cmdutil.Factory) *cobra.Command {
 		Short: "Login to Lingtong platform",
 		Long: `Login to Lingtong platform and store API token securely.
 
+Supports user CLI tokens (ltu-xxx, recommended, scoped by role capabilities)
+and tenant API tokens (apk-xxx).
+
 The token can be provided in three ways:
-1. Via --token flag: lingtong-cli auth login --token apk-xxx
+1. Via --token flag: lingtong-cli auth login --token ltu-xxx
 2. Via environment variable: lingtong-cli auth login --from-env
 3. Interactive input: lingtong-cli auth login
 
@@ -60,7 +63,7 @@ Use --label to assign a name to this identity for multi-auth management.
 
 EXAMPLES:
     lingtong-cli auth login
-    lingtong-cli auth login --token apk-xxx
+    lingtong-cli auth login --token ltu-xxx
     lingtong-cli auth login --token apk-xxx --label company-a
     lingtong-cli auth login --from-env --label ci-token`,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -78,7 +81,7 @@ EXAMPLES:
 			}
 
 			if token == "" {
-				fmt.Print("API Token (apk-xxx): ")
+				fmt.Print("API Token (ltu-xxx or apk-xxx): ")
 				fmt.Scanln(&token)
 			}
 
@@ -87,8 +90,8 @@ EXAMPLES:
 			}
 
 			// Validate token format
-			if !strings.HasPrefix(token, "apk-") {
-				fmt.Println("Warning: Token should start with 'apk-'. Proceeding anyway...")
+			if !strings.HasPrefix(token, "ltu-") && !strings.HasPrefix(token, "apk-") {
+				fmt.Println("Warning: Token usually starts with 'ltu-' (user CLI token) or 'apk-' (tenant API token). Proceeding anyway...")
 			}
 
 			// Verify token by making a test request
@@ -149,7 +152,7 @@ EXAMPLES:
 		},
 	}
 
-	cmd.Flags().StringVar(&token, "token", "", "API token (apk-xxx)")
+	cmd.Flags().StringVar(&token, "token", "", "API token (ltu-xxx or apk-xxx)")
 	cmd.Flags().BoolVar(&fromEnv, "from-env", false, "Read token from LINGTONG_API_TOKEN environment variable")
 	cmd.Flags().StringVar(&label, "label", "", "Label for this identity (auto-generated if empty)")
 	return cmd
@@ -182,20 +185,37 @@ func generateLabel(cfg *config.Config, tenantId, token string) string {
 	return label
 }
 
+// detectTokenKind classifies a token by its prefix without exposing its value.
+func detectTokenKind(token string) string {
+	switch {
+	case strings.HasPrefix(token, "ltu-"):
+		return "user-cli-token (ltu-)"
+	case strings.HasPrefix(token, "apk-"):
+		return "tenant-api-token (apk-)"
+	default:
+		return "custom"
+	}
+}
+
 func verifyToken(host, token string) error {
-	// Simple verification by making a lightweight API call
-	// We use the connector info endpoint as it doesn't require additional parameters
+	// Simple verification by making a lightweight API call.
+	// /gw/ai/connector/info is in gallop's allowReadPaths for valid ltu- tokens.
 	c := client.NewClient(host, token)
 	_, err := c.Get("/gw/ai/connector/info", map[string]interface{}{
 		"connector": "kmerp",
 		"env":       "test",
 	})
 
-	// We only care about authentication errors (401), not business errors
 	if err != nil {
 		errStr := err.Error()
-		if strings.Contains(errStr, "401") || strings.Contains(errStr, "无身份信息") {
+		if strings.Contains(errStr, "503") || strings.Contains(errStr, "1010503") || strings.Contains(errStr, "CLI Token 鉴权尚未启用") {
+			return fmt.Errorf("CLI token authentication is not enabled on server")
+		}
+		if strings.Contains(errStr, "401") || strings.Contains(errStr, "1010401") || strings.Contains(errStr, "无身份信息") {
 			return fmt.Errorf("invalid token: authentication failed")
+		}
+		if strings.Contains(errStr, "403") || strings.Contains(errStr, "1010403") {
+			return fmt.Errorf("token access forbidden: %s", errStr)
 		}
 		// Other errors (network, etc.) are not critical
 		return nil
@@ -234,6 +254,7 @@ func newCmdAuthStatus(f *cmdutil.Factory) *cobra.Command {
 			maskedToken := maskToken(token)
 			fmt.Printf("Authenticated: Yes\n")
 			fmt.Printf("Token: %s\n", maskedToken)
+			fmt.Printf("Token Type: %s\n", detectTokenKind(token))
 			fmt.Printf("Host: %s\n", f.Config.Host)
 
 			// Verify token validity
@@ -258,6 +279,7 @@ func printAuthStatus(f *cmdutil.Factory, identity *config.AuthIdentity, token, p
 	maskedToken := maskToken(token)
 	fmt.Printf("Authenticated: Yes\n")
 	fmt.Printf("Token: %s\n", maskedToken)
+	fmt.Printf("Token Type: %s\n", detectTokenKind(token))
 	fmt.Printf("Host: %s\n", f.Config.Host)
 	fmt.Printf("Label: %s\n", identity.Label)
 
