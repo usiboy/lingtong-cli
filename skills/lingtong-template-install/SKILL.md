@@ -50,7 +50,7 @@ lingtong-cli template status --state-file ./work/installations/default.state.jso
 ### 安装前调整（Plan-time Adaptation）
 
 1. 读取模板 `content/blueprint.json`、`guide.md` 与 `schemas/*.json`，确认用户业务诉求（品牌标题、表名前缀、泳道阶段 `statusStages`、`devRepoGroups` 等）。
-2. 仅在本地工作副本调整 `params.json` 或增量扩展列；列表型参数遵守 `valueFormat: "csv_list"`（逗号分隔字符串）。
+2. 仅在本地工作副本调整 `params.json` 或增量扩展列；列表型参数遵守 `valueFormat: "csv_list"`（逗号分隔字符串）。安装前 `.html.tmpl` 源码必须保留唯一注释锚点 `<!-- LINGTONG_APP_BINDINGS_INJECT -->`；执行 `template install` 时，安装器会将其替换为 `<script>\nwindow.__LT_APP_BINDINGS__ = ...;\n</script>`（若配置 `legacyBindingAlias`，同步追加 `<legacyBindingAlias> = window.__LT_APP_BINDINGS__;`），因此安装后的页面草稿不再包含该注释锚点。
 3. 必须重新运行 `template validate` 与 `template plan` 并向用户展示 **Diff 确认卡**。
 
 ### 安装后调整（Post-install Adaptation）
@@ -63,7 +63,7 @@ lingtong-cli template status --state-file ./work/installations/default.state.jso
    - 页面变更摘要与乐观锁 `baseVersionNo`
 4. 用户确认后再执行：
    - `table schema update`（严禁删列/改类型/改主键），完成后同步更新台账 `keyToId` / `idToKey` / `version`。
-   - 重新渲染页面并保留唯一锚点 `<!-- LINGTONG_APP_BINDINGS_INJECT -->` 与 `window.__LT_APP_BINDINGS__`。
+   - 更新页面绑定：通过 `GET /page/draft/source` 回读的已安装草稿不再包含 `<!-- LINGTONG_APP_BINDINGS_INJECT -->` 注释锚点，适配时**不再依赖或查找该注释锚点**，应直接更新草稿 `<script>` 块中的 `window.__LT_APP_BINDINGS__` 对象（保持与新表/视图/字段/参数一致，做 `<`、`>`、`&` 等脚本安全转义），并保留既有 `legacyBindingAlias` 兼容赋值（如 `<legacyBindingAlias> = window.__LT_APP_BINDINGS__;`）。若选择从本地含唯一锚点的 `.html.tmpl` 源码重新渲染，则按安装器规则用更新后的 `<script>` 绑定块替换该锚点后再保存。
    - 调用 `POST /page/draft/save`（带 `baseVersionNo`，冲突则中止重读合并），随后强制 `GET /page/draft/source` 逐字节回读校验。
    - 标记台账 `customized: true`，**绝不自动发布**；提醒用户人工预览发布。
 
