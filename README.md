@@ -21,7 +21,7 @@
 | 透视表 | 透视表视图、配置读取/保存、维度/度量聚合查询 |
 | 模型元数据 | 接口模型、领域模型、动态模型视图 |
 | API 自省 | OpenAPI Schema 浏览、模块搜索、自动生成 `service` 命令、原始 `api` 调用 |
-| Agent Skills | 9 个内置 Skills，可安装到 Claude Code、OpenCode、Qoder、Cursor、Trae、Codex（自动清理已下架旧技能） |
+| Agent Skills | 10 个内置 Skills，可安装到 Claude Code、OpenCode、Qoder、Cursor、Trae、Codex（自动清理已下架旧技能） |
 
 ## 为什么选 lingtong-cli？
 
@@ -375,7 +375,7 @@ Excel 导入支持 `.xlsx`、`.xls`、`.csv`，文件不能超过 50 MB。`table
 
 ## Agent Skills
 
-本版本构建后内置 9 个有效 Skills。可通过 `lingtong-cli skills list` 查看当前二进制的实时清单。
+本版本构建后内置 10 个有效 Skills。可通过 `lingtong-cli skills list` 查看当前二进制的实时清单。
 
 | Skill | 说明 |
 |-------|------|
@@ -388,6 +388,7 @@ Excel 导入支持 `.xlsx`、`.xls`、`.csv`，文件不能超过 50 MB。`table
 | `lingtong-connector` | 连接器信息、类目、账户授权、模型元数据（`model`）、methods/schema/invoke/cache |
 | `lingtong-factory` | 连接器工厂、HTTP 接口、脚本管理（维护中，预计后续下架） |
 | `lingtong-workflow` | 工作流 DSL、节点编排、验证、测试、发布、执行、Open API（维护中，预计后续下架） |
+| `lingtong-template-install` | 声明式应用模板（`lingtong-app-blueprint/1`）校验、配额预检、草稿安装、漂移检测与 AI 适配安全红线 |
 
 已下架的历史技能（`lingtong-basicdata`、`lingtong-scene`、`lingtong-cli-app`、`lingtong-script`、`lingtong-model`、`lingtong-service`）会在执行 `lingtong-cli skills install` 时自动从编辑器技能目录清理。其中模型元数据已合并进 `lingtong-connector`，长尾 OpenAPI（`service`/`schema`/`api`）已合并进 `lingtong-shared`。
 
