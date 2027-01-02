@@ -22,6 +22,7 @@ import (
 	"github.com/lingtong/cli/cmd/service"
 	"github.com/lingtong/cli/cmd/skills"
 	"github.com/lingtong/cli/cmd/table"
+	"github.com/lingtong/cli/cmd/template"
 	"github.com/lingtong/cli/cmd/update"
 	"github.com/lingtong/cli/cmd/workflow"
 	ltauth "github.com/lingtong/cli/internal/auth"
@@ -78,6 +79,7 @@ AI AGENT SKILLS:
     - lingtong-scene: Scene management
     - lingtong-workflow: Workflow orchestration
     - lingtong-table: Table operations
+    - lingtong-template-install: Declarative app template install & adaptation
 
 COMMUNITY:
     Docs:       docs/knowledge/lingtong-product-knowledge.md
@@ -184,6 +186,7 @@ func NewRootCommand(f *cmdutil.Factory) *cobra.Command {
 	rootCmd.AddCommand(scene.NewCmdScene(f))
 	rootCmd.AddCommand(workflow.NewCmdWorkflow(f))
 	rootCmd.AddCommand(table.NewCmdTable(f))
+	rootCmd.AddCommand(template.NewCmdTemplate(f))
 	rootCmd.AddCommand(factory.NewCmdFactory(f))
 	rootCmd.AddCommand(model.NewCmdModel(f))
 	rootCmd.AddCommand(api.NewCmdApi(f))

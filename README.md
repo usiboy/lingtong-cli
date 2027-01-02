@@ -375,7 +375,7 @@ Excel 导入支持 `.xlsx`、`.xls`、`.csv`，文件不能超过 50 MB。`table
 
 ## Agent Skills
 
-本版本构建后内置 14 个有效 Skills。可通过 `lingtong-cli skills list` 查看当前二进制的实时清单。
+本版本构建后内置 15 个有效 Skills。可通过 `lingtong-cli skills list` 查看当前二进制的实时清单。
 
 | Skill | 说明 |
 |-------|------|
@@ -393,6 +393,7 @@ Excel 导入支持 `.xlsx`、`.xls`、`.csv`，文件不能超过 50 MB。`table
 | `lingtong-model` | 接口模型、领域模型、动态模型视图 |
 | `lingtong-service` | OpenAPI 自动命令层，覆盖长尾 API |
 | `lingtong-script` | ES5.1/Nashorn 脚本、InfInvoker、AppInvoker、context API |
+| `lingtong-template-install` | 声明式应用模板（`lingtong-app-blueprint/1`）校验、配额预检、草稿安装、漂移检测与 AI 适配安全红线 |
 
 `skills/lingtong-basicdata/` 是历史遗留目录，不再作为有效 Skill 内置。基础资料操作已合并到 `lingtong-table`。
 
