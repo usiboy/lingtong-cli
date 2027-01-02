@@ -67,10 +67,9 @@ lingtong-cli connector invoke --connector kmerp --method erp.warehouse.list.quer
 
 | 技能 | 说明 |
 |------|------|
-| `lingtong-model` | 深入查询模型元数据 |
-| `lingtong-workflow` | 工作流编排与 AppInvoker DSL |
-| `lingtong-factory` | 自定义连接器工厂 |
-| `lingtong-script` | AppInvoker 脚本模式 |
+| `lingtong-workflow` | 工作流编排与 AppInvoker DSL（维护中） |
+| `lingtong-factory` | 自定义连接器工厂（维护中） |
+| `lingtong-shared` | 配置、认证与 `service`/`api` 长尾调用 |
 
 ## 维护说明
 

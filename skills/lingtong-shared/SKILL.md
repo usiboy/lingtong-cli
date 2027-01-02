@@ -1,7 +1,7 @@
 ---
 name: lingtong-shared
-version: 1.2.0
-description: "绫通 CLI 共享基础：配置初始化 (config init)、认证登录 (auth login)、Token 管理、安全规则、多环境 Profile、API 文档浏览 (schema)、版本更新 (update)、系统通知、Skills 安装到 AI 编辑器 (skills install)。当用户需要第一次配置、登录、遇到权限问题、切换 dev/staging/prod 环境、浏览 API、检查更新、把 Skills 装到 Claude Code/OpenCode/Qoder/Cursor/Trae/Codex 或首次使用 lingtong-cli 时触发。关键词：config、profile、schema、update、notice、skills install、多环境、编辑器。"
+version: 1.3.0
+description: "绫通 CLI 共享基础：配置初始化 (config init)、认证登录 (auth login，支持用户级 ltu- 与租户级 apk- Token)、Token 管理与能力域/403 排查、安全规则、多环境 Profile、OpenAPI 自省 (schema)、长尾自动命令 (service)、通用调用 (api，支持 JSON 数组请求体)、版本更新 (update)、Skills 安装与旧技能自动清理 (skills install)。"
 ---
 
 # lingtong-cli 共享规则
@@ -21,7 +21,7 @@ lingtong-cli skills uninstall --editor cursor       # 卸载
 ```
 
 支持编辑器：Claude Code、OpenCode、Qoder、Cursor、Trae、Codex。通过 `--editor` 选择目标 Agent/编辑器；各 Agent 使用同一份完整技能（含 references、assets、scripts），安装目录和指引文件按所选编辑器适配。安装是**幂等**的——
-`AGENTS.md` / `CLAUDE.md` 中的内容写在受管标记块内，重复安装只替换该块，不破坏既有内容。
+`AGENTS.md` / `CLAUDE.md` 中的内容写在受管标记块内，重复安装只替换该块，不破坏既有内容。升级安装时会自动清理已下架的旧技能目录（`lingtong-basicdata`、`lingtong-scene`、`lingtong-cli-app`、`lingtong-script`、`lingtong-model`、`lingtong-service`）。
 
 ## 配置初始化
 
@@ -53,11 +53,32 @@ lingtong-cli auth status
 lingtong-cli auth logout
 ```
 
-### Token 管理
+### Token 类型与权限边界
 
-- Token 存储在 OS Keychain (macOS Keychain / Windows Credential Manager / Linux Secret Service)
-- 不会明文存储在配置文件或终端输出中
-- 每次请求自动携带 Authorization: Bearer <token> Header
+| Token 前缀 | 类型 | 权限与推荐场景 |
+| --- | --- | --- |
+| `ltu-` | **用户级 CLI Token（推荐）** | 绑定具体成员，按「Token Scope ∩ 实时角色能力」生效，涵盖 `tableData`、`pageDashboard`、`taskCenter`、`workflowConnector` 四个能力域 |
+| `apk-` | 租户级 API Token | 兼容历史租户主账号调用方式，不推荐给个人或低权限 Agent 分发 |
+
+- Token 存储在 OS Keychain (macOS Keychain / Windows Credential Manager / Linux Secret Service)，不会明文写入配置文件或终端输出。
+- 每次请求自动携带 `Authorization: Bearer <token>` Header。
+- `auth status` 会打印掩码后的 Token 及 `Token Type`（`user-cli-token (ltu-)` 或 `tenant-api-token (apk-)`）。
+- `ltu-` Token 受网关硬黑名单保护：**角色增删改**（`/admin/upms/ltapp/role/create|add|edit|modify|scoped/modify|delete|deleted`）、**数据权限写接口**（`/**/dataprivilege/update|save|delete`）、**CLI Token 管理接口**（`/**/cli-token/**`、`/**/cliToken/**`）与**工作流密钥接口**（`/**/workflow/secret/**`）均强制返回 `403`（`1010403`）。遇到 `403` 或 `503`（服务端尚未开启 `ltu-` 鉴权）时如实报告，不可重试绕过。
+
+### 长尾 API 与自动命令（`service` / `schema` / `api`）
+
+优先使用专用业务命令；没有专用命令时，依次使用 `service`（由内嵌 OpenAPI 规范自动生成）或原始 `api` 调用。规范来源优先级：`LINGTONG_OPENAPI` 环境变量 → `~/.lingtong-cli/openapi.json` → 二进制内嵌副本（具体路径数量以 `lingtong-cli doctor` 与 `schema list` 为准）。
+
+```bash
+# 浏览模块与参数
+lingtong-cli schema list --format table
+lingtong-cli schema search 媒体
+lingtong-cli service basicdata --help
+
+# 原始 API 调用：POST/PUT/DELETE 支持 --params 透传，--data 支持 JSON 对象或顶层数组
+lingtong-cli api GET /app/resource/list --params '{"appId":942}' --envelope
+lingtong-cli api POST /basicdata/record/listIncremental --data '{"viewId":1717124301125189632}' --envelope
+```
 
 ## 安全规则
 

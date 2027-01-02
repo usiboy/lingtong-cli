@@ -469,6 +469,7 @@ func TestNewCmdAuth_LongDescription(t *testing.T) {
 
 	cmd := NewCmdAuth(f)
 	assert.Contains(t, cmd.Long, "API token")
+	assert.Contains(t, cmd.Long, "ltu-xxx")
 	assert.Contains(t, cmd.Long, "apk-xxx")
 }
 
@@ -482,7 +483,84 @@ func TestNewCmdAuthLogin_LongDescription(t *testing.T) {
 	loginCmd, _, _ := cmd.Find([]string{"login"})
 	assert.Contains(t, loginCmd.Long, "--token")
 	assert.Contains(t, loginCmd.Long, "--from-env")
+	assert.Contains(t, loginCmd.Long, "ltu-xxx")
 	assert.Contains(t, loginCmd.Long, "apk-xxx")
+}
+
+func TestDetectTokenKind(t *testing.T) {
+	assert.Equal(t, "user-cli-token (ltu-)", detectTokenKind("ltu-abc123"))
+	assert.Equal(t, "tenant-api-token (apk-)", detectTokenKind("apk-abc123"))
+	assert.Equal(t, "custom", detectTokenKind("xyz-abc123"))
+}
+
+func TestVerifyToken_LtuStatusErrors(t *testing.T) {
+	t.Run("503 not enabled", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			_, _ = w.Write([]byte(`{"code":1010503,"message":"CLI Token 鉴权尚未启用"}`))
+		}))
+		defer server.Close()
+		err := verifyToken(server.URL, "ltu-test")
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "not enabled")
+	})
+
+	t.Run("403 forbidden", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusForbidden)
+			_, _ = w.Write([]byte(`{"code":1010403,"message":"CLI Token 权限不足"}`))
+		}))
+		defer server.Close()
+		err := verifyToken(server.URL, "ltu-test")
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "forbidden")
+	})
+
+	t.Run("401 code 1010401", func(t *testing.T) {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.WriteHeader(http.StatusUnauthorized)
+			_, _ = w.Write([]byte(`{"code":1010401,"message":"invalid"}`))
+		}))
+		defer server.Close()
+		err := verifyToken(server.URL, "ltu-test")
+		require.Error(t, err)
+		assert.Contains(t, err.Error(), "authentication failed")
+	})
+}
+
+func TestNewCmdAuthLogin_LtuPrefixNoWarning(t *testing.T) {
+	overrideAuthDependencies(t,
+		func(string) error { return nil },
+		nil,
+		nil,
+		func(string, string) error { return nil },
+	)
+	origStoreForAuth := storeTokenForAuth
+	storeTokenForAuth = func(profile, label, token string) error { return nil }
+	t.Cleanup(func() { storeTokenForAuth = origStoreForAuth })
+
+	origStdout := os.Stdout
+	r, w, err := os.Pipe()
+	require.NoError(t, err)
+	os.Stdout = w
+	t.Cleanup(func() { os.Stdout = origStdout })
+
+	f := &cmdutil.Factory{
+		Config: &config.Config{Host: "http://127.0.0.1:1"},
+	}
+	cmd := NewCmdAuth(f)
+	loginCmd, _, err := cmd.Find([]string{"login"})
+	require.NoError(t, err)
+	require.NoError(t, loginCmd.Flags().Set("token", "ltu-sample-token-1234"))
+	require.NoError(t, loginCmd.Flags().Set("label", "ltu-user"))
+
+	// Avoid hitting real network for tenant info during test; config save uses temp home.
+	t.Setenv("HOME", t.TempDir())
+	err = loginCmd.RunE(loginCmd, []string{})
+	_ = w.Close()
+	outBytes, _ := io.ReadAll(r)
+	require.NoError(t, err)
+	assert.NotContains(t, string(outBytes), "Warning: Token usually starts")
 }
 
 // TestMaskToken_FuzzLike tests various token lengths

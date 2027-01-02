@@ -96,10 +96,10 @@ lingtong-cli skills list
 
 | 技能 | 说明 |
 |------|------|
-| `lingtong-service` | 调用长尾 OpenAPI |
-| `lingtong-connector` | 连接器与账号授权 |
-| `lingtong-table` | 表格与基础资料 |
-| `lingtong-workflow` | 工作流编排与执行 |
+| `lingtong-kmmdtable` | 多维表格应用资源、自定义页面与权限 |
+| `lingtong-connector` | 连接器、账户授权与模型元数据 |
+| `lingtong-table` | 表格、基础资料与媒体单元格 |
+| `lingtong-workflow` | 工作流编排与执行（维护中） |
 
 ## 维护说明
 

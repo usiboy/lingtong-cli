@@ -23,7 +23,6 @@ metadata:
 不要使用本 skill：
 
 - 只是查询连接器信息或账户，转 `lingtong-connector`
-- 只是管理场景（scene），转 `lingtong-scene`
 - 只是操作表格数据，转 `lingtong-table`
 
 ## 使用边界

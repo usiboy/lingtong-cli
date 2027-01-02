@@ -41,14 +41,21 @@ func NewCmdTable(f *cmdutil.Factory) *cobra.Command {
 
 func newCmdTableList(f *cmdutil.Factory) *cobra.Command {
 	var appID int
+	var all bool
+	var pageNum int
+	var pageSize int
 	cmd := &cobra.Command{
 		Use:   "list",
 		Short: "List tables",
 		Long: `List tables with optional application filter.
 
+Use --all with --app-id to call /basicdata/allList and avoid the 20-item page truncation.
+
 EXAMPLES:
     lingtong-cli table list
-    lingtong-cli table list --app-id 123`,
+    lingtong-cli table list --app-id 123
+    lingtong-cli table list --app-id 123 --all
+    lingtong-cli table list --app-id 123 --page-num 1 --page-size 50`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := cmdutil.RequireHostConfigured(f.Config.Host); err != nil {
 				return err
@@ -59,8 +66,23 @@ EXAMPLES:
 				params["appId"] = appID
 			}
 
+			endpoint := "/basicdata/list"
+			if all {
+				if appID == 0 {
+					return fmt.Errorf("--all requires --app-id")
+				}
+				endpoint = "/basicdata/allList"
+			} else {
+				if pageNum > 0 {
+					params["pageNo"] = pageNum
+				}
+				if pageSize > 0 {
+					params["pageSize"] = pageSize
+				}
+			}
+
 			c := client.NewClient(f.Config.Host, f.Config.Token)
-			resp, err := c.Get("/basicdata/list", params)
+			resp, err := c.Get(endpoint, params)
 			if err != nil {
 				return err
 			}
@@ -76,6 +98,9 @@ EXAMPLES:
 	}
 
 	cmd.Flags().IntVar(&appID, "app-id", 0, "Application ID filter")
+	cmd.Flags().BoolVar(&all, "all", false, "Fetch all tables via /basicdata/allList (requires --app-id)")
+	cmd.Flags().IntVar(&pageNum, "page-num", 0, "Page number (passed as pageNo for /basicdata/list)")
+	cmd.Flags().IntVar(&pageSize, "page-size", 0, "Page size (passed as pageSize for /basicdata/list)")
 	return cmd
 }
 

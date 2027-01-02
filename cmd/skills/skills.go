@@ -230,6 +230,9 @@ func printInstall(out io.Writer, res *skillspkg.Result, dryRun bool) {
 		fmt.Fprintf(out, "  [OK] %-9s (%s)\n", t.Editor, t.Scope)
 		if t.SkillsDir != "" {
 			fmt.Fprintf(out, "         %d skills -> %s\n", t.SkillsInstalled, t.SkillsDir)
+			if t.DeprecatedRemoved > 0 {
+				fmt.Fprintf(out, "         cleaned %d deprecated skills\n", t.DeprecatedRemoved)
+			}
 		}
 		if t.InstructionsWritten {
 			fmt.Fprintf(out, "         instructions -> %s\n", t.InstructionsPath)
