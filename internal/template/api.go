@@ -235,28 +235,98 @@ func (a *ClientAPI) ListAppResources(appID int) ([]ResourceItem, error) {
 	return items, nil
 }
 
+var listTablesPageSize = 100
+
+const listTablesMaxPages = 50
+
+// ListTables retrieves all tables for an application via GET /basicdata/list.
+// We intentionally keep /basicdata/list rather than /basicdata/allList because
+// /basicdata/allList filters open=1 and would under-count closed tables against
+// tenant table quotas. Supports both DataPager ({pageNum,pageSize,total,data})
+// and legacy bare JSON array responses.
 func (a *ClientAPI) ListTables(appID int) ([]TableInfo, error) {
-	params := map[string]interface{}{}
-	if appID > 0 {
-		params["appId"] = appID
+	pageSize := listTablesPageSize
+	if pageSize <= 0 {
+		pageSize = 100
 	}
-	raw, err := a.client.Get("/basicdata/list", params)
-	if err != nil {
-		return nil, err
+	seen := make(map[int]struct{})
+	all := make([]TableInfo, 0)
+	for page := 1; page <= listTablesMaxPages; page++ {
+		params := map[string]interface{}{
+			"pageNum":  page,
+			"pageSize": pageSize,
+		}
+		if appID > 0 {
+			params["appId"] = appID
+		}
+		raw, err := a.client.Get("/basicdata/list", params)
+		if err != nil {
+			return nil, err
+		}
+		res, err := unwrapEnvelope(raw, "GET /basicdata/list")
+		if err != nil {
+			return nil, err
+		}
+		if res == nil {
+			break
+		}
+		pageItems, total, isPager, err := parseTableListResponse(res)
+		if err != nil {
+			return nil, err
+		}
+		for _, item := range pageItems {
+			if item.ID > 0 {
+				if _, dup := seen[item.ID]; dup {
+					continue
+				}
+				seen[item.ID] = struct{}{}
+			}
+			all = append(all, item)
+		}
+		if !isPager || len(pageItems) == 0 {
+			break
+		}
+		if total > 0 {
+			if page*pageSize >= total || len(all) >= total {
+				break
+			}
+		} else if len(pageItems) < pageSize {
+			break
+		}
 	}
-	res, err := unwrapEnvelope(raw, "GET /basicdata/list")
-	if err != nil {
-		return nil, err
+	return all, nil
+}
+
+func parseTableListResponse(res interface{}) ([]TableInfo, int, bool, error) {
+	switch v := res.(type) {
+	case []interface{}:
+		b, _ := json.Marshal(v)
+		var items []TableInfo
+		if err := json.Unmarshal(b, &items); err != nil {
+			return nil, 0, false, fmt.Errorf("parse /basicdata/list: %w", err)
+		}
+		return items, len(items), false, nil
+	case map[string]interface{}:
+		total, _ := intFromAny(v["total"])
+		listRaw := v["data"]
+		if listRaw == nil {
+			listRaw = v["list"]
+		}
+		if listRaw == nil {
+			listRaw = v["records"]
+		}
+		if listRaw == nil {
+			return []TableInfo{}, total, true, nil
+		}
+		b, _ := json.Marshal(listRaw)
+		var items []TableInfo
+		if err := json.Unmarshal(b, &items); err != nil {
+			return nil, 0, true, fmt.Errorf("parse /basicdata/list: %w", err)
+		}
+		return items, total, true, nil
+	default:
+		return nil, 0, false, fmt.Errorf("parse /basicdata/list: unexpected result type %T", res)
 	}
-	if res == nil {
-		return []TableInfo{}, nil
-	}
-	b, _ := json.Marshal(res)
-	var items []TableInfo
-	if err := json.Unmarshal(b, &items); err != nil {
-		return nil, fmt.Errorf("parse /basicdata/list: %w", err)
-	}
-	return items, nil
 }
 
 func (a *ClientAPI) CreateFolder(appID int, name string, parentFolderID *int, icon string) (int, error) {

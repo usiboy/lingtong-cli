@@ -7,6 +7,8 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -91,4 +93,98 @@ func TestHandleRootError_EnvelopeOutput(t *testing.T) {
 	if !strings.Contains(s, `"type": "validation"`) {
 		t.Errorf("missing validation type: %s", s)
 	}
+}
+
+func TestRootHostOverridePrecedence(t *testing.T) {
+	t.Run("profile overrides config host", func(t *testing.T) {
+		t.Setenv("LINGTONG_HOST", "")
+		f, _, _ := newTestFactory(false)
+		f.Config = &config.Config{
+			Host:           "https://config.example.com",
+			CurrentProfile: "sit",
+			Profiles: map[string]config.Profile{
+				"sit": {Host: "https://profile.example.com"},
+			},
+		}
+		root := NewRootCommand(f)
+		root.SetArgs([]string{"config", "show"})
+		if err := root.Execute(); err != nil {
+			t.Fatalf("Execute failed: %v", err)
+		}
+		if f.Config.Host != "https://profile.example.com" {
+			t.Fatalf("got host %q, want profile host", f.Config.Host)
+		}
+	})
+
+	t.Run("LINGTONG_HOST overrides config and profile", func(t *testing.T) {
+		t.Setenv("LINGTONG_HOST", "https://env.example.com")
+		f, _, _ := newTestFactory(false)
+		f.Config = &config.Config{
+			Host:           "https://config.example.com",
+			CurrentProfile: "sit",
+			Profiles: map[string]config.Profile{
+				"sit": {Host: "https://profile.example.com"},
+			},
+		}
+		root := NewRootCommand(f)
+		root.SetArgs([]string{"config", "show"})
+		if err := root.Execute(); err != nil {
+			t.Fatalf("Execute failed: %v", err)
+		}
+		if f.Config.Host != "https://env.example.com" {
+			t.Fatalf("got host %q, want env host", f.Config.Host)
+		}
+	})
+
+	t.Run("--host overrides LINGTONG_HOST, profile, and config", func(t *testing.T) {
+		t.Setenv("LINGTONG_HOST", "https://env.example.com")
+		for _, args := range [][]string{
+			{"--host", "https://flag-before.example.com", "config", "show"},
+			{"config", "show", "--host", "https://flag-after.example.com"},
+		} {
+			f, _, _ := newTestFactory(false)
+			f.Config = &config.Config{
+				Host:           "https://config.example.com",
+				CurrentProfile: "sit",
+				Profiles: map[string]config.Profile{
+					"sit": {Host: "https://profile.example.com"},
+				},
+			}
+			root := NewRootCommand(f)
+			root.SetArgs(args)
+			if err := root.Execute(); err != nil {
+				t.Fatalf("args=%v Execute failed: %v", args, err)
+			}
+			want := args[1]
+			if args[0] == "config" {
+				want = args[3]
+			}
+			if f.Config.Host != want {
+				t.Fatalf("args=%v got host %q, want %q", args, f.Config.Host, want)
+			}
+		}
+	})
+
+	t.Run("config init --host keeps local flag behavior", func(t *testing.T) {
+		t.Setenv("HOME", t.TempDir())
+		t.Setenv("LINGTONG_HOST", "https://env.example.com")
+		f, _, _ := newTestFactory(false)
+		f.Config = &config.Config{Host: "https://config.example.com"}
+		root := NewRootCommand(f)
+		root.SetArgs([]string{"config", "init", "--host", "https://init.example.com"})
+		if err := root.Execute(); err != nil {
+			t.Fatalf("Execute failed: %v", err)
+		}
+		if f.Config.Host != "https://init.example.com" {
+			t.Fatalf("got host %q, want https://init.example.com", f.Config.Host)
+		}
+		saved := filepath.Join(os.Getenv("HOME"), ".lingtong-cli", "config.yaml")
+		data, err := os.ReadFile(saved)
+		if err != nil {
+			t.Fatalf("expected config saved at %s: %v", saved, err)
+		}
+		if !strings.Contains(string(data), "https://init.example.com") {
+			t.Fatalf("saved config missing init host: %s", string(data))
+		}
+	})
 }

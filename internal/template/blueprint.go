@@ -474,7 +474,7 @@ func ResolveParams(bp *Blueprint, overrides map[string]interface{}) (*ResolvedPa
 						issues = append(issues, ValidationIssue{
 							Code:    "PARAM_TYPE_MISMATCH",
 							Field:   "params." + p.Key,
-							Message: fmt.Sprintf("array override is only allowed when valueFormat=csv_list"),
+							Message: "array override is only allowed when valueFormat=csv_list",
 						})
 						continue
 					}
@@ -492,7 +492,7 @@ func ResolveParams(bp *Blueprint, overrides map[string]interface{}) (*ResolvedPa
 						issues = append(issues, ValidationIssue{
 							Code:    "PARAM_TYPE_MISMATCH",
 							Field:   "params." + p.Key,
-							Message: fmt.Sprintf("array override is only allowed when valueFormat=csv_list"),
+							Message: "array override is only allowed when valueFormat=csv_list",
 						})
 						continue
 					}
@@ -503,7 +503,7 @@ func ResolveParams(bp *Blueprint, overrides map[string]interface{}) (*ResolvedPa
 							issues = append(issues, ValidationIssue{
 								Code:    "PARAM_TYPE_MISMATCH",
 								Field:   "params." + p.Key,
-								Message: fmt.Sprintf("csv_list array elements must be strings"),
+								Message: "csv_list array elements must be strings",
 							})
 							parts = nil
 							break

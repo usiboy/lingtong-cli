@@ -5,6 +5,7 @@ package cmdutil
 
 import (
 	"os"
+	"strings"
 
 	"github.com/lingtong/cli/internal/auth"
 	"github.com/lingtong/cli/internal/config"
@@ -27,6 +28,11 @@ type Factory struct {
 // NewDefault creates a factory with default values.
 func NewDefault() *Factory {
 	cfg, _ := config.Load()
+
+	// Support host override from environment variable.
+	if host := strings.TrimSpace(os.Getenv("LINGTONG_HOST")); host != "" {
+		cfg.Host = host
+	}
 
 	// Support token from environment variable for E2E testing
 	if token := os.Getenv("LINGTONG_TOKEN"); token != "" {

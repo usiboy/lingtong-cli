@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"strings"
 
 	"github.com/lingtong/cli/cmd/api"
 	"github.com/lingtong/cli/cmd/app"
@@ -124,6 +125,18 @@ func NewRootCommand(f *cmdutil.Factory) *cobra.Command {
 				f.Config.Brand = brand
 			}
 		}
+		// Apply LINGTONG_HOST env override (beats config.yaml and profile, beaten by --host flag).
+		if envHost := strings.TrimSpace(os.Getenv("LINGTONG_HOST")); envHost != "" {
+			f.Config.Host = envHost
+		}
+		// Apply global --host flag override when explicitly passed on root persistent flags.
+		// Checking rootCmd.PersistentFlags().Changed("host") avoids colliding with subcommands
+		// that define their own local --host flag (e.g., `config init --host`, `config profile add --host`).
+		if rootCmd.PersistentFlags().Changed("host") {
+			if flagHost, _ := rootCmd.PersistentFlags().GetString("host"); strings.TrimSpace(flagHost) != "" {
+				f.Config.Host = strings.TrimSpace(flagHost)
+			}
+		}
 		// Load the profile-scoped token so switching profiles also switches
 		// credentials. An explicit LINGTONG_TOKEN env var always wins, and the
 		// default-profile token loaded in NewDefault is left untouched.
@@ -226,6 +239,7 @@ func NewRootCommand(f *cmdutil.Factory) *cobra.Command {
 	rootCmd.PersistentFlags().StringP("jq", "q", "", "jq expression to filter output (implies JSON output)")
 	rootCmd.PersistentFlags().String("profile", "", "Use a named configuration profile (e.g., dev, staging, prod)")
 	rootCmd.PersistentFlags().String("auth", "", "Use a named auth identity (e.g., company-a)")
+	rootCmd.PersistentFlags().String("host", "", "Override configured API host URL (also via LINGTONG_HOST)")
 
 	return rootCmd
 }

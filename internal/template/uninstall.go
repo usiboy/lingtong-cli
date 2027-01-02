@@ -158,6 +158,8 @@ func ExecuteUninstall(api LingtongAPI, opts UninstallOptions) (*UninstallResult,
 	return res, nil
 }
 
+var demoQueryPageSize = 200
+
 func purgeDemoFromState(api LingtongAPI, st *InstallationState, pkPrefix string) (int, error) {
 	if !strings.HasSuffix(pkPrefix, "::") {
 		return 0, fmt.Errorf("refusing unsafe demo primary key prefix %q (must end with \"::\")", pkPrefix)
@@ -172,7 +174,10 @@ func purgeDemoFromState(api LingtongAPI, st *InstallationState, pkPrefix string)
 			continue
 		}
 		var idsToDelete []int64
-		const pageSize = 200
+		pageSize := demoQueryPageSize
+		if pageSize <= 0 {
+			pageSize = 200
+		}
 		for page := 1; page <= 20; page++ {
 			rows, total, err := api.QueryRecords(ts.BasicDataID, page, pageSize)
 			if err != nil {
@@ -184,7 +189,14 @@ func purgeDemoFromState(api LingtongAPI, st *InstallationState, pkPrefix string)
 					idsToDelete = append(idsToDelete, row.ID)
 				}
 			}
-			if len(rows) == 0 || page*pageSize >= total {
+			if len(rows) == 0 {
+				break
+			}
+			if total > 0 {
+				if page*pageSize >= total {
+					break
+				}
+			} else if len(rows) < pageSize {
 				break
 			}
 		}
